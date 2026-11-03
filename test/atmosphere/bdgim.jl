@@ -391,7 +391,7 @@
         # the tuple's order is the order the scan sees them in, which is what the
         # preference rungs below are asserted against.
         one(state) = signal_group([state])
-        # BDGIM alone corrects a BDS-3-only epoch, which used to get nothing at all.
+        # BDGIM alone corrects a BDS-3-only epoch.
         @test select(one(bds3)) isa GNSSDecoder.BDGIMParameters
         # It beats both Klobuchar sources, and loses to NTCM-G.
         @test select((one(bds3), one(gps))) isa GNSSDecoder.BDGIMParameters
