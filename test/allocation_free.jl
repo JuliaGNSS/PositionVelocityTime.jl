@@ -300,16 +300,16 @@ end
     @testset "the rows are collected without allocating" begin
         groups = (gps = l1ca, galileo = e1b)
         rows = PositionVelocityTime.PreparedObservation[]
-        correction = PositionVelocityTime.collect_measurement_rows!(
+        correction = PositionVelocityTime.prepare_observation_rows!(
             rows, groups; approximate_year = 2021)
         expected_rows, expected_correction =
-            PositionVelocityTime.collect_measurements(groups; approximate_year = 2021)
+            PositionVelocityTime.prepare_observations(groups; approximate_year = 2021)
         @test rows == expected_rows
         @test correction == expected_correction
-        collect_rows!(rows, groups) = @allocated PositionVelocityTime.collect_measurement_rows!(
+        prepare_rows!(rows, groups) = @allocated PositionVelocityTime.prepare_observation_rows!(
             rows, groups; approximate_year = 2021)
-        collect_rows!(rows, groups)
-        @test collect_rows!(rows, groups) == 0
+        prepare_rows!(rows, groups)
+        @test prepare_rows!(rows, groups) == 0
     end
 
     @testset "the allocating forms delegate to the in-place ones" begin
@@ -337,7 +337,7 @@ end
         @test PositionVelocityTime.unique_time_systems((GPST(), GST(), GPST(), BDT())) ==
               [GPST(), GST(), BDT()]
         mixed_rows = prepared_of((gps = l1ca, galileo = e1b))
-        select_reference(rows) = @allocated PositionVelocityTime.select_primary_system(
+        select_reference(rows) = @allocated PositionVelocityTime.select_reference_system(
             rows, nothing)
         select_reference(mixed_rows)
         @test select_reference(mixed_rows) == 0

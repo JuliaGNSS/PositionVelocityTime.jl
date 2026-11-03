@@ -247,7 +247,7 @@ end
 # them — a `Union` of tuple types that is boxed (an allocation per group, per epoch) when
 # the per-group results are collected. The struct is one concrete type whatever it holds,
 # and its `isbits` `Union` fields are stored inline. The accumulation stays inside the
-# per-group loop of `collect_group!`, where the decoder type is concrete and every
+# per-group loop of `prepare_collection!`, where the decoder type is concrete and every
 # accessor below is statically dispatched.
 struct IonosphericCandidates
     gps_klobuchar::Union{Nothing,KlobucharParams}
@@ -345,14 +345,14 @@ epoch is ordered in.
 
 Every satellite of `groups` is scanned, healthy or not — the caller decides which
 satellites to offer, exactly as it decides which to solve with. [`calc_pvt`](@ref) does
-not call this at all: [`collect_measurements`](@ref) folds the same scan into its own
+not call this at all: [`prepare_observations`](@ref) folds the same scan into its own
 pass over the satellites, which is the one place they are already being visited, and
 there the scan sees only the satellites that clear the health gate. This is the
 standalone form, for a consumer running its own estimator over the same observation
 model.
 """
 function select_ionospheric_correction(groups)
-    # Over the groups' `Tuple`, not the `NamedTuple`, as in `collect_measurements`.
+    # Over the groups' `Tuple`, not the `NamedTuple`, as in `prepare_observations`.
     candidates = map(values(_normalize_signal_groups(groups))) do group
         group_candidates = NO_IONOSPHERIC_CANDIDATES
         for state in group.satellites
