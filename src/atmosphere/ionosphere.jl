@@ -7,8 +7,8 @@
 
 # The four candidate coefficient sets one epoch can yield. A struct rather than a tuple
 # of what was found: a tuple's type changes with its contents, and the resulting `Union`
-# of tuple types is boxed when the per-group results are collected; this struct is one
-# concrete type with inline `isbits` fields.
+# of tuple types is boxed when the per-collection results are collected; this struct is
+# one concrete type with inline `isbits` fields.
 struct IonosphericCandidates
     gps_klobuchar::Union{Nothing,KlobucharParameters}
     beidou_klobuchar::Union{Nothing,BeiDouKlobucharParameters}
@@ -35,7 +35,7 @@ function update_ionospheric_candidates(candidates, decoder)
     IonosphericCandidates(gps_klobuchar, beidou_klobuchar, bdgim, ntcm_g)
 end
 
-# Combine two groups' candidates, the earlier group's set winning.
+# Combine two collections' candidates, the earlier collection's set winning.
 merge_ionospheric_candidates(a, b) = IonosphericCandidates(
     first_available(a.gps_klobuchar, b.gps_klobuchar),
     first_available(a.beidou_klobuchar, b.beidou_klobuchar),
@@ -44,7 +44,7 @@ merge_ionospheric_candidates(a, b) = IonosphericCandidates(
 )
 first_available(x, y) = isnothing(x) ? y : x
 
-# Fold the per-group candidates, earliest first; recursive so that it unrolls.
+# Fold the per-collection candidates, earliest first; recursive so that it unrolls.
 merge_all_ionospheric_candidates(::Tuple{}) = NO_IONOSPHERIC_CANDIDATES
 merge_all_ionospheric_candidates(candidates::Tuple) = merge_ionospheric_candidates(
     first(candidates),
@@ -78,7 +78,7 @@ struct IonosphericModel
 end
 
 """
-    select_ionospheric_correction(groups)
+    select_ionospheric_correction(observations)
         -> Union{KlobucharParameters,BeiDouKlobucharParameters,NeQuickGParameters,
                  BDGIMParameters,Nothing}
 
@@ -100,15 +100,15 @@ choice does not depend on the order the satellites arrive in. Each set is global
 constellation, so the first decoder carrying it is used, in the order of the prepared
 observations (see [`calc_pvt`](@ref)).
 
-This standalone form scans every satellite of `groups`, healthy or not;
+This standalone form scans every satellite of `observations`, healthy or not;
 [`prepare_observations`](@ref) folds the same scan into the collection pass, where only
 satellites that clear the health gate are seen.
 """
-function select_ionospheric_correction(groups)
+function select_ionospheric_correction(observations)
     # Over the groups' `Tuple`, not the `NamedTuple`, as in `prepare_observations`.
-    candidates = map(values(_normalize_signal_groups(groups))) do group
+    candidates = map(observation_collections(observations)) do group
         group_candidates = NO_IONOSPHERIC_CANDIDATES
-        for state in group.satellites
+        for state in group
             group_candidates =
                 update_ionospheric_candidates(group_candidates, state.decoder)
         end
