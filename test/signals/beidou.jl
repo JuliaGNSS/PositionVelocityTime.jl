@@ -695,10 +695,9 @@
 
     @testset "GPS + BeiDou: separate clocks, and the BGTO constraint when scarce" begin
         # Synthesize both constellations against the same user position and the same
-        # physical instant. Two things separate their reported times, and getting only
-        # the small one right is how this test used to encode a bug rather than catch
-        # it: it fed both constellations the same numeric reception time, which is only
-        # correct if BDT and GPST count alike. They do not.
+        # physical instant. Two things separate their reported times, so the two
+        # constellations cannot share one numeric reception time: that is only correct
+        # if BDT and GPST count alike, and they do not.
         #
         #   - Structural, 14 s: BDT is TAI − 33 s against GPST's TAI − 19 s, so BDT
         #     week 0 second 0 is GPS week 1356 time of week 14. A BeiDou
