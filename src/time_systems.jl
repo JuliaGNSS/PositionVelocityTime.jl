@@ -1,4 +1,5 @@
-# The GNSS time systems: the broadcast offsets between them.
+# The GNSS time systems: broadcast offsets between them, and the whole seconds between
+# their counts.
 
 """
     BroadcastInterSystemTimeOffsets

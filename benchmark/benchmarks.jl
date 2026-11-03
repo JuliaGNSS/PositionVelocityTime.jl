@@ -68,8 +68,8 @@ for (label, input, prev_pvt) in (
     SUITE["calc_pvt!"][label] = group
 end
 
-# The collection pass on its own: the half that specialises on the group shape, and the
-# half a consumer running its own estimator over the measurement model pays.
+# The preparation pass on its own: the half that specialises on the collection shape, and
+# the half a consumer running its own estimator over the measurement model pays.
 SUITE["prepare_observations"] = BenchmarkGroup()
 SUITE["prepare_observations"]["GPSL1"] =
     @benchmarkable PositionVelocityTime.prepare_observations($GPS_INPUT;

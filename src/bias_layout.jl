@@ -546,3 +546,21 @@ function broadcast_inter_system_bias_at(
         broadcast_inter_system_time_offset_at(inter_system_time_offsets, system, target)
     isnothing(offset) ? nothing : -SPEED_OF_LIGHT * offset
 end
+
+"""
+    applied_broadcast_inter_system_biases!(biases, layout::BiasLayout) -> biases
+
+Replace the contents of `biases` with one [`BroadcastInterSystemBias`](@ref) per clock
+constraint of `layout`, in the order of `layout.constraints`.
+"""
+function applied_broadcast_inter_system_biases!(
+    biases::AbstractVector{BroadcastInterSystemBias},
+    layout::BiasLayout,
+)
+    empty!(biases)
+    for constraint in layout.constraints
+        push!(biases, BroadcastInterSystemBias(layout.clock_systems[constraint.column],
+            layout.clock_systems[constraint.target_column], constraint.value * m))
+    end
+    biases
+end
