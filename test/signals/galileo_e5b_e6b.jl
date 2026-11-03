@@ -240,6 +240,9 @@ end
         @test observation.band_id == :L1
         @test observation.transmit_time == PositionVelocityTime.calc_transmit_time(source)
     end
+    full_replica = SignalObservation(; decoder = source.decoder, signal = GalileoE1B(CBOC),
+        code_phase = source.code_phase, carrier_doppler = source.carrier_doppler)
+    @test_throws ArgumentError calc_pvt(([source], [full_replica]); approximate_year = 2021)
 end
 
 # ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ using CoordinateTransformations,
     Dates
 
 using Unitful: s, Hz, m, °, ustrip
-using Dictionaries: Dictionary, IndexError, set!
+using Dictionaries: Dictionary, set!
 
 export calc_pvt,
     calc_pvt!,

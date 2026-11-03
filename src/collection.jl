@@ -1,4 +1,4 @@
-# The collection pass: signal observations in, flat prepared observations out.
+# The preparation pass: signal observations in, flat prepared observations out.
 #
 # Everything that depends on a satellite's navigation-data type — decoder, ranging signal,
 # propagator, clock polynomial, broadcast inter-system time offsets — is evaluated here,
@@ -117,8 +117,9 @@ the message family, the decoder or the signal, so a mixed-constellation epoch is
   1024-week rollover already resolved against `approximate_year`; its start is
   GNSSSignals' `get_week_start_epoch(observation.time_system, observation.week)`.
 
-The broadcast time offsets a satellite carries belong to a pair of time systems, not to
-it; [`prepare_observations`](@ref) gathers them into one [`BroadcastInterSystemTimeOffsets`](@ref).
+The broadcast inter-system time offsets a satellite carries belong to a pair of time
+systems, not to it; [`prepare_observations`](@ref) gathers them into one
+[`BroadcastInterSystemTimeOffsets`](@ref).
 """
 struct PreparedObservation
     prn::Int
@@ -160,17 +161,27 @@ end
 
 """
     prepare_observations(observations; approximate_year = year(now(UTC)))
-        -> (Vector{PreparedObservation}, ionospheric_parameters, inter_system_time_offsets)
+        -> (; prepared::Vector{PreparedObservation},
+              ionospheric_model::IonosphericModel,
+              inter_system_time_offsets::BroadcastInterSystemTimeOffsets)
 
-Prepare the observation collections of one epoch (see [`calc_pvt`](@ref)) into the
-solver's input: the [`PreparedObservation`](@ref)s, the ionospheric parameters
-[`select_ionospheric_correction`](@ref) would pick from the same satellites, and the
-[`BroadcastInterSystemTimeOffsets`](@ref) between their time systems.
+Prepare the observation collections of one epoch (see [`calc_pvt`](@ref)) into the solver's
+input: the [`PreparedObservation`](@ref)s, and, gathered from the same observations, the
+[`IonosphericModel`](@ref) and the [`BroadcastInterSystemTimeOffsets`](@ref) between
+their time systems. A `NamedTuple`, to destructure by name:
 
-A satellite is kept only if its navigation data is complete (checked first, which
-guarantees its health bit is decoded) and it reports healthy. The prepared observations
-are in collection order × within-collection order (see [`calc_pvt`](@ref), also for
-`approximate_year`).
+```julia
+(; prepared, ionospheric_model, inter_system_time_offsets) =
+    prepare_observations(observations)
+```
+
+A satellite is kept only if its decoder is ready for positioning (GNSSDecoder's
+`has_positioning_data`: the message set is complete and its time is decoded; checked
+first, which guarantees the health bit is decoded) and it reports healthy. The
+prepared observations are in collection order × within-collection order (see
+[`calc_pvt`](@ref), also for `approximate_year`).
+A `(signal_id, PRN)` pair kept twice, such as `GalileoE1B()` and `GalileoE1B(CBOC)` of
+one satellite, throws an `ArgumentError`.
 """
 function prepare_observations(observations; approximate_year::Integer = year(now(UTC)))
     collections = observation_collections(observations)
@@ -179,53 +190,28 @@ function prepare_observations(observations; approximate_year::Integer = year(now
     sizehint!(prepared, sum(length, collections; init = 0))
     (; ionospheric_model, inter_system_time_offsets) =
         _prepare_observations!(prepared, collections, approximate_year)
-    prepared, ionospheric_model.parameters, inter_system_time_offsets
+    (; prepared, ionospheric_model, inter_system_time_offsets)
 end
 
 """
     prepare_observations!(prepared::Vector{PreparedObservation}, observations;
                           approximate_year = year(now(UTC)))
-        -> (prepared, ionospheric_parameters, inter_system_time_offsets)
-
-[`prepare_observations`](@ref) into an existing vector: `prepared` is emptied and
-refilled with this epoch's observations. What it held is overwritten.
-
-The returned tuple pairs the (non-`isbits`) vector with a `Union` of coefficient sets,
-which Julia returns boxed: one small allocation per call. A consumer that must not
-allocate calls [`prepare_observation_rows!`](@ref).
-"""
-function prepare_observations!(
-    prepared::Vector{PreparedObservation},
-    observations;
-    approximate_year::Integer = year(now(UTC)),
-)
-    (; ionospheric_model, inter_system_time_offsets) =
-        prepare_observation_rows!(prepared, observations; approximate_year)
-    prepared, ionospheric_model.parameters, inter_system_time_offsets
-end
-
-"""
-    prepare_observation_rows!(prepared::Vector{PreparedObservation}, observations;
-                              approximate_year = year(now(UTC)))
         -> (; ionospheric_model::IonosphericModel,
               inter_system_time_offsets::BroadcastInterSystemTimeOffsets)
 
-[`prepare_observations!`](@ref) without the vector in the result: `prepared` is
-emptied and refilled with this epoch's observations, and the ionospheric parameters,
-wrapped in a concrete [`IonosphericModel`](@ref), and the [`BroadcastInterSystemTimeOffsets`](@ref)
-are returned. Both are concrete, so Julia returns them unboxed, and once `prepared` has
-held as many observations before, this allocates nothing. It is the collection pass
-[`calc_pvt!`](@ref) runs, for a consumer that runs its own estimator over the same
-observations in a loop that must not allocate.
+[`prepare_observations`](@ref) into `prepared` (emptied first), returning the
+concrete [`IonosphericModel`](@ref) and the [`BroadcastInterSystemTimeOffsets`](@ref) for
+the measurement-model functions and [`decide_bias_layout!`](@ref). Allocates nothing once
+its buffers have grown. It is the pass [`calc_pvt!`](@ref) runs.
 """
-prepare_observation_rows!(
+prepare_observations!(
     prepared::Vector{PreparedObservation},
     observations;
     approximate_year::Integer = year(now(UTC)),
 ) = _prepare_observations!(prepared, observation_collections(observations),
     approximate_year)
 
-# The collection pass proper, on validated collections. Positional for the solver.
+# The preparation pass proper, on validated collections. Positional for the solver.
 function _prepare_observations!(prepared, collections::Tuple, approximate_year::Integer)
     empty!(prepared)
     # In collection order. Over the `Tuple`, not the `NamedTuple`, whose `map` would not
@@ -238,7 +224,24 @@ function _prepare_observations!(prepared, collections::Tuple, approximate_year::
     # Collection by collection, so a tie keeps the first observation's offset.
     inter_system_time_offsets = foldl(merge_inter_system_time_offsets,
         map(last, per_collection); init = BroadcastInterSystemTimeOffsets())
+    check_observation_keys(prepared)
     (; ionospheric_model = IonosphericModel(parameters), inter_system_time_offsets)
+end
+
+# A broadcast component and PRN identify one selected ranging observation, regardless
+# of replica variant. Checked on the kept observations, before any estimator sees them,
+# so that none double-counts one.
+function check_observation_keys(observations)
+    for j = 2:length(observations), k = 1:j-1
+        observations[j].signal_id === observations[k].signal_id &&
+            observations[j].prn == observations[k].prn &&
+            throw(
+                ArgumentError(
+                    "a (signal, PRN) pair appears twice in one epoch; select one observation per broadcast component",
+                ),
+            )
+    end
+    nothing
 end
 
 # One collection's observations, appended to `prepared`, its ionospheric candidates
