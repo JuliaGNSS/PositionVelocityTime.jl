@@ -5,7 +5,7 @@
 # seconds late while every tracking loop sits unattended (GNSSReceiver.jl#107).
 #
 # What is specialised on the navigation-data type is the *collection* pass
-# (`collect_measurements`): the decoder accessors, the propagator, the clock
+# (`prepare_observations`): the decoder accessors, the propagator, the clock
 # polynomial and the broadcast time offsets. The solver behind the
 # `PreparedObservation` is one body shared by every data type and every
 # constellation mix, so it is compiled by the first solve here and reused by all
@@ -124,7 +124,7 @@ navigation data converted by `make_data`.
 
 The observables were recorded on `source_signal` (GPS L1 C/A or Galileo E1B).
 Expressing them on another signal of the same satellite has to preserve the
-transmit epoch, which [`calc_uncorrected_time`](@ref) builds as `TOW + n_bits/data_rate + (code_phase reduced to one data symbol)/chip_rate`. So the
+transmit epoch, which [`calc_uncorrected_transmit_time`](@ref) builds as `TOW + n_bits/data_rate + (code_phase reduced to one data symbol)/chip_rate`. So the
 sub-TOW offset is converted as a whole: taken off the source signal, then split
 again into whole data symbols and a code phase in the target's own units.
 Scaling the two terms independently would be wrong — a signal whose data symbol

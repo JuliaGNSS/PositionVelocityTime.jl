@@ -55,7 +55,7 @@ built through Tracking.jl, the same dictionary keys.
 
 Groups are the unit of type stability: within a group every satellite shares one
 concrete `SignalObservation` type, so the per-satellite calls of
-[`collect_measurements`](@ref) are statically dispatched. Pooling several groups into
+[`prepare_observations`](@ref) are statically dispatched. Pooling several groups into
 one vector — what `calc_pvt` used to take — is what made them dynamic.
 
 # Fields
@@ -231,7 +231,7 @@ One satellite's contribution to one epoch, reduced to a single concrete type wit
 type parameters — what the whole PVT solver works on.
 
 Everything that depends on the navigation-message family, the decoder or the ranging
-signal has already been evaluated by [`collect_measurements`](@ref): the transmit
+signal has already been evaluated by [`prepare_observations`](@ref): the transmit
 time, the propagated orbit, the clock drift, the group-delay-corrected observables,
 the classification keys and the broadcast time offsets. What remains is plain data —
 numbers, `Symbol`s and the `time_system` singleton — stored inline in a vector, so a
@@ -251,7 +251,7 @@ compiles once for every mix.
 - `count_offset_to_gpst::Float64`: [`time_scale_offset_to_gpst`](@ref) of
   `time_system`, precomputed, so the solver reads a number rather than branching on
   the time system per satellite.
-- `transmit_time::Float64`: the corrected transmit time ([`calc_corrected_time`](@ref)) as a
+- `transmit_time::Float64`: the corrected transmit time ([`calc_transmit_time`](@ref)) as a
   seconds-of-week count **on this satellite's own system's scale**.
 - `position::SVector{3,Float64}`: satellite ECEF position at `transmit_time` (m).
 - `velocity::SVector{3,Float64}`: satellite ECEF velocity at `transmit_time` (m/s).
@@ -289,10 +289,10 @@ end
 
 # One satellite state → one observation. Every decoder- and signal-typed call of the
 # whole solve happens here.
-function satellite_measurement(observation::SignalObservation, approximate_year::Integer)
+function prepare_observation(observation::SignalObservation, approximate_year::Integer)
     decoder = observation.decoder
     signal = observation.signal
-    transmit_time = calc_corrected_time(observation)
+    transmit_time = calc_transmit_time(observation)
     pos_and_vel = calc_satellite_position_and_velocity(decoder, transmit_time)
     time_system = get_time_system(signal)
     count_offset_to_gpst = time_scale_offset_to_gpst(time_system)
@@ -317,7 +317,7 @@ function satellite_measurement(observation::SignalObservation, approximate_year:
 end
 
 """
-    collect_measurements(groups; approximate_year = year(now(UTC)))
+    prepare_observations(groups; approximate_year = year(now(UTC)))
         -> (Vector{PreparedObservation}, ionospheric_parameters)
 
 Flatten the [`SignalGroups`](@ref) of one epoch into the solver's input: the
@@ -338,7 +338,7 @@ The order of the observations is group order × within-group order, and it is si
 
 `approximate_year` resolves the GPS L1 C/A 1024-week rollover; see [`calc_pvt`](@ref).
 """
-function collect_measurements(groups; approximate_year::Integer = year(now(UTC)))
+function prepare_observations(groups; approximate_year::Integer = year(now(UTC)))
     prepared = PreparedObservation[]
     # An epoch's satellite count is known before a single observation is built, and one is
     # ~320 bytes, so reserving the whole vector up front saves the geometric regrowth
@@ -346,48 +346,48 @@ function collect_measurements(groups; approximate_year::Integer = year(now(UTC))
     # unfiltered count — an unhealthy satellite leaves a little slack, never a regrowth.
     sizehint!(prepared, sum(group -> length(group.satellites),
         _normalize_signal_groups(groups); init = 0))
-    collect_measurements!(prepared, groups; approximate_year)
+    prepare_observations!(prepared, groups; approximate_year)
 end
 
 """
-    collect_measurements!(prepared::Vector{PreparedObservation}, groups;
+    prepare_observations!(prepared::Vector{PreparedObservation}, groups;
                           approximate_year = year(now(UTC)))
         -> (prepared, ionospheric_parameters)
 
-[`collect_measurements`](@ref) into an existing vector: `prepared` is emptied and
+[`prepare_observations`](@ref) into an existing vector: `prepared` is emptied and
 refilled with this epoch's observations. What it held is overwritten.
 
 The returned tuple pairs the (non-`isbits`) vector with a `Union` of coefficient sets,
 which Julia returns boxed: one small allocation per call. A consumer that must not
-allocate calls [`collect_measurement_rows!`](@ref), which returns the ionospheric
+allocate calls [`prepare_observation_rows!`](@ref), which returns the ionospheric
 correction alone.
 """
-collect_measurements!(
+prepare_observations!(
     prepared::Vector{PreparedObservation},
     groups;
     approximate_year::Integer = year(now(UTC)),
-) = prepared, collect_measurement_rows!(prepared, groups; approximate_year)
+) = prepared, prepare_observation_rows!(prepared, groups; approximate_year)
 
 """
-    collect_measurement_rows!(prepared::Vector{PreparedObservation}, groups;
+    prepare_observation_rows!(prepared::Vector{PreparedObservation}, groups;
                               approximate_year = year(now(UTC)))
         -> ionospheric_parameters
 
-[`collect_measurements!`](@ref) without the vector in the result: `prepared` is
+[`prepare_observations!`](@ref) without the vector in the result: `prepared` is
 emptied and refilled with this epoch's observations, and only the ionospheric parameters are
 returned. That is a `Union` of `isbits` coefficient sets, which Julia returns unboxed, so
 once `prepared` has held as many observations before, this allocates nothing. It is the
 collection pass [`calc_pvt!`](@ref) runs, for a consumer that runs its own estimator over
 the same observations in a loop that must not allocate.
 """
-collect_measurement_rows!(
+prepare_observation_rows!(
     prepared::Vector{PreparedObservation},
     groups;
     approximate_year::Integer = year(now(UTC)),
-) = _collect_measurements!(prepared, groups, approximate_year)
+) = _prepare_observations!(prepared, groups, approximate_year)
 
 # The collection pass proper. Positional, for the solver's own call.
-function _collect_measurements!(prepared, groups, approximate_year::Integer)
+function _prepare_observations!(prepared, groups, approximate_year::Integer)
     normalized = _normalize_signal_groups(groups)
     empty!(prepared)
     # `map` over the groups visits them in order, which is what makes the observation order
@@ -395,7 +395,7 @@ function _collect_measurements!(prepared, groups, approximate_year::Integer)
     # itself: `map(f, ::NamedTuple)` only passes `f` on, so Julia does not specialise it
     # on the closure, and every group's call would be a dynamic dispatch.
     candidates = map(values(normalized)) do group
-        collect_group!(prepared, group, approximate_year)
+        prepare_collection!(prepared, group, approximate_year)
     end
     select_from_ionospheric_candidates(merge_all_ionospheric_candidates(candidates))
 end
@@ -404,12 +404,12 @@ end
 # candidates. Specialises on the group's concrete `SignalObservation` type, so every call
 # in the loop — the health gate, the propagator, the clock polynomial, the coefficient
 # accessors — is statically dispatched.
-function collect_group!(prepared, group::SignalGroup, approximate_year::Integer)
+function prepare_collection!(prepared, group::SignalGroup, approximate_year::Integer)
     candidates = NO_IONOSPHERIC_CANDIDATES
     for observation in group.satellites
         is_decoding_completed_for_positioning(observation.decoder) || continue
         is_sat_healthy(observation.decoder) || continue
-        push!(prepared, satellite_measurement(observation, approximate_year))
+        push!(prepared, prepare_observation(observation, approximate_year))
         candidates = update_ionospheric_candidates(candidates, observation.decoder)
     end
     candidates

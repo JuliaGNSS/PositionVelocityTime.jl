@@ -103,7 +103,7 @@
 
     @testset "collection is inferable and the solver compiles once" begin
         groups = (gps = gps_group, galileo = gal_group)
-        rows, _ = PositionVelocityTime.collect_measurements(groups; approximate_year = 2021)
+        rows, _ = PositionVelocityTime.prepare_observations(groups; approximate_year = 2021)
         # The rows are one concrete type with no type parameters, whatever the mix.
         @test rows isa Vector{PositionVelocityTime.PreparedObservation}
         @test isconcretetype(eltype(rows))
@@ -114,7 +114,7 @@
         # `IonosphericModel`, so that the model choice cannot multiply its compiled
         # copies.)
         @test inferred_return_type(
-            PositionVelocityTime.collect_measurements, Tuple{typeof(groups)}
+            PositionVelocityTime.prepare_observations, Tuple{typeof(groups)}
         ).parameters[1] === Vector{PositionVelocityTime.PreparedObservation}
         @test inferred_return_type(calc_pvt, Tuple{typeof(groups)}) === PVTSolution
 
@@ -136,7 +136,7 @@
     @testset "an epoch with no usable satellite is not a special case" begin
         empty_group = PositionVelocityTime.SignalGroup(GPSL1CA(), SignalObservation[])
         rows, correction =
-            PositionVelocityTime.collect_measurements(empty_group; approximate_year = 2021)
+            PositionVelocityTime.prepare_observations(empty_group; approximate_year = 2021)
         @test isempty(rows)
         @test isnothing(correction)
         # `decide_bias_layout` reports unsolvable, so `calc_pvt` hands `prev_pvt` back.

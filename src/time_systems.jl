@@ -13,7 +13,7 @@ is too weak to estimate an independent clock bias for it — see
 Time that is Galileo's GGTO and BeiDou's BGTO; toward Galileo System Time it is
 BeiDou's BGTO variant and the GGTO GPS itself broadcasts on CNAV/CNAV-2.
 
-The observation form reads the flag [`collect_measurements`](@ref) already flattened
+The observation form reads the flag [`prepare_observations`](@ref) already flattened
 into `observation.time_offsets` (equivalently `observation.time_offsets[i].available`),
 and is `false` for any `target` outside [`CANDIDATE_HUB_SYSTEMS`](@ref), which no
 message broadcasts an offset toward.
@@ -96,7 +96,7 @@ end
         -> BroadcastTimeOffset
 
 The single [`BroadcastTimeOffset`](@ref) from `decoder`'s own GNSS time system toward
-`target`, as [`collect_measurements`](@ref) flattens it onto every
+`target`, as [`prepare_observations`](@ref) flattens it onto every
 [`PreparedObservation`](@ref) — the standalone form, for a consumer evaluating a
 broadcast time offset outside a fix. Unavailable (`available == false`) for a `target`
 outside [`CANDIDATE_HUB_SYSTEMS`](@ref), and for any message that carries no such
@@ -178,7 +178,7 @@ function calc_time_scale_offsets!(offsets, prepared, reference_system)
     offsets = resize!(offsets, length(prepared))
     reference = time_scale_offset_to_gpst(reference_system)
     # Each observation already carries its own anchor (`count_offset_to_gpst`), precomputed by
-    # `collect_measurements`, so this reads a number rather than branching on the
+    # `prepare_observations`, so this reads a number rather than branching on the
     # `time_system` field per satellite.
     for (j, observation) in enumerate(prepared)
         offsets[j] = reference - observation.count_offset_to_gpst
