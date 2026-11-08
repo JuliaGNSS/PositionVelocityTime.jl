@@ -232,9 +232,10 @@ end
         warm = solved_pvt(collection_of(states), stale; kwargs...)
         @test norm(warm.position - cold.position) < 1e-4
         @test warm.time ≈ cold.time
-        # The residuals are those of the converged fit, not of the stale position.
+        # The residuals are those of the converged fit, not of the stale position: equal
+        # to the bound the positions agree to, as the fit stops at a ~0.1 mm step.
         @test maximum(abs, [info.residual for info in values(warm.observations)]) ≈
-              maximum(abs, [info.residual for info in values(cold.observations)]) rtol = 1e-6
+              maximum(abs, [info.residual for info in values(cold.observations)]) atol = 1e-4m
     end
 end
 
@@ -275,7 +276,7 @@ end
     @test recovered.dop.PDOP < PositionVelocityTime.MAX_TRUSTED_WARM_START_PDOP
     # Nothing of the poisoned seed survives into the reported satellite set.
     @test maximum(abs, [info.residual for info in values(recovered.observations)]) ≈
-          maximum(abs, [info.residual for info in values(good.observations)]) rtol = 1e-6
+          maximum(abs, [info.residual for info in values(good.observations)]) atol = 1e-4m
 
     # A rank-deficient previous geometry, `NaN` DOPs, is not trusted either.
     rank_deficient = PVTSolution(; position = poisoned.position,
@@ -366,7 +367,9 @@ end
 
 # `calc_pvt` starts the velocity solve from the previous solution it trusts. The fix does
 # not depend on that beyond the one step's precision, and a previous solution that is
-# distrusted or not finite is not used.
+# distrusted or not finite is not used. The rates follow the position along the lines of
+# sight, so the ≤ 0.1 mm the position fits may differ by moves them by up to
+# ~1e-4 m × 4 km/s / 2e7 m ≈ 2e-8 m/s; 5e-8 m/s bounds that.
 @testset "calc_pvt warm-starts the velocity solve" begin
     kwargs = (; approximate_year = 2021, enable_ionospheric_correction = false,
         enable_tropospheric_correction = false)
@@ -374,12 +377,12 @@ end
     cold = solved_pvt(observations; kwargs...)
     warm = solved_pvt(observations, cold; kwargs...)
     rate_residuals(pvt) = [ustrip(m / s, info.rate_residual) for info in pvt.observations]
-    @test norm(warm.velocity - cold.velocity) < 1e-9
-    @test warm.clock_drift ≈ cold.clock_drift atol = 1e-9m / s
-    @test maximum(abs, rate_residuals(warm) - rate_residuals(cold)) < 1e-9
+    @test norm(warm.velocity - cold.velocity) < 5e-8
+    @test warm.clock_drift ≈ cold.clock_drift atol = 5e-8m / s
+    @test maximum(abs, rate_residuals(warm) - rate_residuals(cold)) < 5e-8
 
     # A previous solution with a non-finite velocity is the cold start.
     broken = PVTSolution(; position = cold.position, dop = cold.dop,
         velocity = ECEF(NaN, NaN, NaN), clock_drift = NaN * m / s)
-    @test solved_pvt(observations, broken; kwargs...).velocity ≈ cold.velocity atol = 1e-9
+    @test solved_pvt(observations, broken; kwargs...).velocity ≈ cold.velocity atol = 5e-8
 end
