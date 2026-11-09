@@ -377,6 +377,13 @@ end
             @allocated PositionVelocityTime.select_reference_system(layout)
         select_reference(mixed_layout)
         @test select_reference(mixed_layout) == 0
+        # Positional, so that a previous reference read off a vector of time systems, a
+        # `Union`, is split statically, where a keyword would be a dynamic `Core.kwcall`.
+        select_kept_reference(layout, systems) =
+            @allocated PositionVelocityTime.select_reference_system(layout, systems[2])
+        systems = PositionVelocityTime.SupportedTimeSystem[GPST(), GST(), BDT()]
+        select_kept_reference(mixed_layout, systems)
+        @test select_kept_reference(mixed_layout, systems) == 0
         # Columns without constraints share one empty vector rather than allocate one.
         # Stored, so the compiler cannot drop the unused columns and their vector.
         indices = [1, 1]
