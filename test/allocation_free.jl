@@ -17,7 +17,7 @@ precompile_galileo(system, make_data = identity) = PositionVelocityTime.SignalGr
 precompile_gps_pilot(signal) = PositionVelocityTime.SignalGroup(signal,
     map(precompile_gps(GPSL1C_D(), _precompile_cnav2).satellites) do state
         SignalObservation(; decoder = state.decoder, signal, code_phase = state.code_phase,
-            carrier_doppler = state.carrier_doppler, carrier_phase = state.carrier_phase)
+            carrier_doppler = state.carrier_doppler)
     end)
 first_satellites(group, n) =
     PositionVelocityTime.SignalGroup(group.signal, group.satellites[1:n])

@@ -133,7 +133,6 @@
                 signal = GalileoE5bI(),
                 code_phase = code_phase,
                 carrier_doppler = 0.0Hz,
-                carrier_phase = 0.0,
             )
         end
 
@@ -172,7 +171,6 @@ end
         signal = GalileoE6B(),
         code_phase = 0.0,
         carrier_doppler = 0.0Hz,
-        carrier_phase = 0.0,
     )
 
     @testset "never positioning-complete, whatever the service status" begin
@@ -238,8 +236,7 @@ end
         (GalileoE1B(CBOC), :GalileoE1B), (GalileoE1C(), :GalileoE1C),
         (GalileoE1C(CBOC), :GalileoE1C))
         state = SignalObservation(; decoder = source.decoder, signal,
-            code_phase = source.code_phase, carrier_doppler = source.carrier_doppler,
-            carrier_phase = source.carrier_phase)
+            code_phase = source.code_phase, carrier_doppler = source.carrier_doppler)
         observation = PositionVelocityTime.prepare_observation(state, 2021)
         @test observation.signal_id == expected_id
         @test observation.band_id == :L1

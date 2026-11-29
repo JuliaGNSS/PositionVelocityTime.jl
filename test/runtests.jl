@@ -84,7 +84,6 @@ function with_prn(state, prn)
         signal = state.signal,
         code_phase = state.code_phase,
         carrier_doppler = state.carrier_doppler,
-        carrier_phase = state.carrier_phase,
     )
 end
 

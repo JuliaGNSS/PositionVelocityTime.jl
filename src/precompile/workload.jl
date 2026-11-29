@@ -139,8 +139,6 @@ function _precompile_states(signal, table, make_data, source_signal)
             signal,
             code_phase = (offset - num_bits / rate) * chips,
             carrier_doppler = s.carrier_doppler,
-            carrier_phase = s.carrier_phase * ustrip(Hz, get_center_frequency(signal)) /
-                            ustrip(Hz, get_center_frequency(source_signal)),
         )
     end
 end

@@ -14,7 +14,7 @@ galileo(signal, make_data = identity) = SignalGroup(
 gps_pilot(signal) = SignalGroup(signal,
     map(gps(GPSL1C_D(), _precompile_cnav2).satellites) do state
         SignalObservation(; decoder = state.decoder, signal, code_phase = state.code_phase,
-            carrier_doppler = state.carrier_doppler, carrier_phase = state.carrier_phase)
+            carrier_doppler = state.carrier_doppler)
     end)
 
 # The fixtures hold no BeiDou satellites, so this group's is undecoded and drops out as
