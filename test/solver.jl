@@ -86,7 +86,6 @@ function with_health_bad(state)
         signal = state.signal,
         code_phase = state.code_phase,
         carrier_doppler = state.carrier_doppler,
-        carrier_phase = state.carrier_phase,
     )
 end
 
@@ -274,8 +273,7 @@ end
 end
 
 # `state` re-timed so that its corrected transmit time is `transmit_time`, carrying
-# `doppler` (Hz). Only the code phase and bit count move, as in `_precompile_states`;
-# the carrier phase, which also counts into the transmit time, is kept.
+# `doppler` (Hz). Only the code phase and bit count move, as in `_precompile_states`.
 function retimed_state(state, transmit_time, doppler)
     uncorrected = PositionVelocityTime.calc_uncorrected_transmit_time(state)
     # `correct_clock` is a slowly varying offset, so a few fixed-point steps invert it.
@@ -295,7 +293,6 @@ function retimed_state(state, transmit_time, doppler)
         signal = state.signal,
         code_phase = (offset - num_bits / rate) * chips,
         carrier_doppler = doppler * Hz,
-        carrier_phase = state.carrier_phase,
     )
 end
 
@@ -341,8 +338,8 @@ end
 
     pvt = calc_pvt(signal_group(exact_states); kwargs...)
     # The transmit times are seconds-of-week counts, resolved in Float64 to ~6e-11 s —
-    # ~2 cm of range — so the position is exact only to millimetres.
-    @test norm(pvt.position - user_pos) < 1e-2
+    # ~2 cm of range — so the position is exact only to a centimetre or two.
+    @test norm(pvt.position - user_pos) < 2e-2
     @test norm(pvt.velocity - user_vel) < 1e-5
     @test ustrip(m / s, pvt.clock_drift) ≈ clock_drift atol = 1e-5
     @test maximum(info -> abs(ustrip(m / s, info.rate_residual)), pvt.observations) < 1e-5

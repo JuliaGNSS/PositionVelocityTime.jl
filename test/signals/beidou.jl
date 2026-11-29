@@ -530,7 +530,6 @@
             signal = system,
             code_phase = code_phase,
             carrier_doppler = 0.0Hz,
-            carrier_phase = 0.0,
         )
     end
 
@@ -828,7 +827,6 @@
             signal = galileo[5].signal,
             code_phase = galileo[5].code_phase,
             carrier_doppler = galileo[5].carrier_doppler,
-            carrier_phase = galileo[5].carrier_phase,
         )
         # Three GPS + one BeiDou + one Galileo, all on L1. Three independent clocks
         # would need six satellites, two clocks five — so one constraint is enough, and

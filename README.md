@@ -31,16 +31,13 @@ sat_state = SignalObservation(
     decoder = decoder,
     signal = gpsl1,
     code_phase = code_phase,
-    carrier_doppler = carrier_doppler,
-    carrier_phase = carrier_phase # optional, in radians
+    carrier_doppler = carrier_doppler
 )
 ```
-The `carrier_phase` is optional, as its effect on the user position is small.
-`code_phase` is in chips and `carrier_phase` in radians, matching `Tracking`'s
-`get_code_phase` and `get_carrier_phase`.
+`code_phase` is in chips, matching `Tracking`'s `get_code_phase`.
 
 With Tracking.jl loaded, a `Tracking.TrackedSat` can be passed to `SignalObservation`
-instead of `code_phase`, `carrier_doppler` and `carrier_phase` — `tracked_sat` below
+instead of `code_phase` and `carrier_doppler` — `tracked_sat` below
 is what `Tracking.get_sat_state` returns for a tracked satellite:
 ```julia
 using Tracking

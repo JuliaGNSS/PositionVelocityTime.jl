@@ -9,7 +9,7 @@
 """
     SignalObservation{CP<:Real,D<:GNSSDecoderState,S<:AbstractGNSSSignal}
 
-One satellite's decoder state together with its code and carrier measurements.
+One satellite's decoder state together with its code phase and carrier Doppler.
 
 # Fields
 - `decoder::GNSSDecoderState`: the decoded navigation data.
@@ -18,11 +18,9 @@ One satellite's decoder state together with its code and carrier measurements.
   `decoder` decoded from the band's data component.
 - `code_phase::CP`: code phase in chips.
 - `carrier_doppler`: carrier Doppler in Hz.
-- `carrier_phase::CP`: carrier phase in radians, as `Tracking.get_carrier_phase`
-  (default `0.0`).
 
 # Constructors
-    SignalObservation(; decoder, signal, code_phase, carrier_doppler, carrier_phase=0.0)
+    SignalObservation(; decoder, signal, code_phase, carrier_doppler)
     SignalObservation(decoder, signal, tracked_sat)
 
 The second reads the observations off a `Tracking.TrackedSat`; Tracking.jl defines
@@ -33,7 +31,6 @@ it, so it is available once `Tracking` is loaded.
     signal::S
     code_phase::CP
     carrier_doppler::typeof(1.0Hz)
-    carrier_phase::CP = 0.0
 end
 
 """

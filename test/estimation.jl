@@ -230,7 +230,6 @@ end
         decoder = state.decoder,
         signal = state.signal,
         code_phase = state.code_phase,
-        carrier_phase = state.carrier_phase,
         carrier_doppler = doppler,
     )
 

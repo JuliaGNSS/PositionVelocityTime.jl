@@ -51,7 +51,7 @@
             data = e5a_data, raw_data = e5a_data,
             num_bits_since_time_reference = num_bits)
         SignalObservation(; decoder = dec, signal = GalileoE5aI(), code_phase = code_phase,
-            carrier_doppler = 0.0Hz, carrier_phase = 0.0)
+            carrier_doppler = 0.0Hz)
     end
 
     # Build a GPS L2C (CNAV) copy of a GPS L1 C/A satellite: the same orbit and clock in
@@ -76,7 +76,7 @@
             data = l2c_data, raw_data = l2c_data,
             num_bits_since_time_reference = num_bits)
         SignalObservation(; decoder = dec, signal = GPSL2CM(), code_phase = code_phase,
-            carrier_doppler = 0.0Hz, carrier_phase = 0.0)
+            carrier_doppler = 0.0Hz)
     end
 
     # GPS L5 (CNAV) copy of a GPS L1 C/A satellite — the L2C copy above on the L5 band:
@@ -94,7 +94,7 @@
             data = l5_data, raw_data = l5_data,
             num_bits_since_time_reference = num_bits)
         SignalObservation(; decoder = dec, signal = GPSL5I(), code_phase = code_phase,
-            carrier_doppler = 0.0Hz, carrier_phase = 0.0)
+            carrier_doppler = 0.0Hz)
     end
 
     @testset "a group delay not yet decoded in full counts as zero" begin
@@ -110,7 +110,7 @@
         missing_isc = SignalObservation(; decoder = GNSSDecoder.GNSSDecoderState(state.decoder;
                 data = without_isc, raw_data = without_isc),
             signal = state.signal, code_phase = state.code_phase,
-            carrier_doppler = state.carrier_doppler, carrier_phase = state.carrier_phase)
+            carrier_doppler = state.carrier_doppler)
         @test GNSSDecoder.has_positioning_data(missing_isc.decoder)
         @test isnothing(GNSSDecoder.get_group_delay(missing_isc.decoder, GPSL2CM()))
         uncorrected = PositionVelocityTime.calc_uncorrected_transmit_time(missing_isc)
@@ -398,7 +398,7 @@
             decoder = GNSSDecoder.GNSSDecoderState(l2c.decoder; data = ggto_data,
                 raw_data = ggto_data),
             signal = l2c.signal, code_phase = l2c.code_phase,
-            carrier_doppler = l2c.carrier_doppler, carrier_phase = l2c.carrier_phase)
+            carrier_doppler = l2c.carrier_doppler)
         e5a = as_e5a(gal[1]; ggto = 3.0e-9)
         groups = (signal_group(gps[1:3]), signal_group([cnav]), signal_group(gal[1:1]),
             signal_group([e5a]))
@@ -428,7 +428,6 @@ function with_ggto(state; A_0G, A_1G = 0.0, t_0G = 0, WN_0G = 0)
         signal = state.signal,
         code_phase = state.code_phase,
         carrier_doppler = state.carrier_doppler,
-        carrier_phase = state.carrier_phase,
     )
 end
 
