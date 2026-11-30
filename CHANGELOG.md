@@ -1,5 +1,221 @@
 # Changelog
 
+# [8.0.0](https://github.com/JuliaGNSS/PositionVelocityTime.jl/compare/v7.1.0...v8.0.0) (2026-11-30)
+
+
+* feat!: build on GNSSDecoder 6 and GNSSSignals 5 ([2b8bbaf](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/2b8bbaf3009206ee762b5a8db83828b60ed89463))
+* feat!: export DOP and SupportedTimeSystem, and keep the API to what is used ([8816aa0](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/8816aa0b32344691433cf9a58f25b1bb3f5cd2c4))
+* feat!: expose observation preparation and the measurement model to external estimators ([12d5938](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/12d59385c82d9f07fc15caa89b58de6748e69ec5))
+* feat!: replace get_sat_enu with calc_elevation_and_azimuth ([aef69b0](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/aef69b0f1ff1ddf9d0424038da2fb5b0164b65a8))
+* feat!: report the inter-system biases a solution took from a broadcast offset ([387a622](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/387a622d248546d3ff813549b345cbddcf44fe2e))
+* feat!: return explicit positioning outcomes ([03780fe](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/03780fecd10e261f44e0b07d61d88a1af5e7510a))
+* feat!: tie clocks with broadcast-offset constraints instead of a hub collapse ([2415815](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/24158159111d9bb3bd18cac66e87804a357c4e5f))
+* fix!: report GDOP as √(PDOP² + TDOP²) ([e85b6d7](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/e85b6d76cd8bba4bf4996de7265e583c0468ce75))
+* fix!: time the transmission by the code phase alone ([e79b8de](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/e79b8deb39a59c592fadbcb348cd081a5745bde3))
+* refactor!: accept concrete observation collections without group wrappers ([a6c29e7](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/a6c29e79be324f7c8ed1415cb4f0bf0cdd2b956c))
+* refactor!: drop PVTSolution.time_correction ([e6c0fc3](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/e6c0fc3608fca3e488d0a7828cbbfce1ecdeeea4))
+* refactor!: drop the field accessors and DocStringExtensions ([e0a58dc](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/e0a58dc61fd0c2f93166c1efc31e22348d2b7bf3))
+* refactor!: rename the functions ([8a13412](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/8a13412fa8719dbf4c0a373387c8593b28dad547))
+* refactor!: rename the types, their fields and the arguments ([f5322d6](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/f5322d6f574a50a3873b7e216ce522f7024dca0a))
+* refactor!: settle PVTSolution's and DOP's containers, units and field order ([c79db61](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/c79db613f3183c7da29f657bc9c6964573c211bf))
+
+
+### Bug Fixes
+
+* date a fix across a week crossover in its reference observation's week ([3d32fb5](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/3d32fb58083bc7efee4bd144b81a971617fda488))
+* evaluate the harmonic-correction rates at the uncorrected argument of latitude ([74d66e1](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/74d66e1b2eb1f269bac4e5b9e580ed6e63015e67))
+
+
+### Features
+
+* let select_reference_system keep the previous reference ([0de706a](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/0de706a06726637387194db04cf52f5f2611c06f))
+
+
+### Performance Improvements
+
+* stop the position fit at a ~0.1 mm step ([a9187cd](https://github.com/JuliaGNSS/PositionVelocityTime.jl/commit/a9187cd4d911e5c23bef1955f52663261dceb731))
+
+
+### BREAKING CHANGES
+
+* DOP.GDOP no longer includes the clock columns of the other
+systems or the inter-frequency biases; it equals hypot(PDOP, TDOP).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* prepare_observations(!) return the NamedTuples
+(; prepared, ionospheric_model, inter_system_time_offsets) and
+(; ionospheric_model, inter_system_time_offsets), and
+prepare_observation_rows! is removed: prepare_observations! is the
+allocation-free pass. select_ionospheric_correction is removed;
+use prepare_observations(observations).ionospheric_model.parameters.
+A duplicate (signal_id, PRN) pair throws an ArgumentError from the preparation,
+in place of the solve's Dictionaries.IndexError.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* calc_pvt and calc_pvt! return (; status, solution). Use
+result.solution as a new epoch fix only when result.status is
+PositionVelocityTime.solved; on failure result.solution is the prev_pvt
+passed in.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* SignalGroup and signal_groups are removed. Pass
+a concrete-typed observation vector or Dictionary directly, or a tuple or
+NamedTuple of those collections. Empty collections must retain their concrete
+element type.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* SignalObservation has no carrier_phase field or keyword any
+more; drop the argument. Transmit times and fixes move by up to half a
+carrier wavelength of range per satellite.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* time_system_index(systems, system), unique_time_systems and
+SignalGroups are removed; use findfirst(==(system), systems), a decided
+BiasLayout's clock_systems, and a NamedTuple of SignalGroups.
+EARTH_ROTATION_RATE, saastamoinen_zenith_delays, niell_mapping_functions,
+klobuchar_group_delay, beidou_klobuchar_group_delay and estimate_velocity(!) are
+no longer part of the API.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* PVTSolution gains the field
+applied_broadcast_inter_system_biases after inter_system_biases, so its
+positional constructor takes one more argument there; the keyword constructor
+defaults it to empty.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* PVTSolution and DOP change shape.
+- PVTSolution.inter_system_biases is a Dictionary{SupportedTimeSystem,typeof(1.0m)}
+  and inter_frequency_biases a Dictionary{Symbol,InterFrequencyBias}, instead of
+  Dicts. Indexing, get and haskey are unchanged; iterating yields the values
+  (use pairs for key–value pairs), and an entry is added with set! or insert!.
+- PVTSolution.relative_clock_drift (s/s, Float64) is replaced by clock_drift
+  (typeof(1.0m/s)); the old value is ustrip(m / s, pvt.clock_drift) /
+  SPEED_OF_LIGHT.
+- ObservationResiduals.transmit_time is a typeof(1.0s); ustrip(s, …) gives the old
+  value.
+- calc_dop(!) returns NaN in every field for a rank-deficient geometry, instead
+  of -1; test it with isnan.
+- The positional constructors take their fields in the new order:
+  DOP(GDOP, PDOP, HDOP, VDOP, TDOP) and PVTSolution(position, velocity,
+  course_over_ground, time, clock_drift, reference_system,
+  inter_system_biases, inter_frequency_biases, dop, observations). Keyword
+  construction and field access are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* PVTSolution has no time_correction field or keyword; use
+`time` for the epoch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* the measurement-model surface changes.
+- BiasLayout is a mutable struct that decide_bias_layout! fills in place;
+  BiasLayoutWorkspace and bias_layout are removed. It has no hub_system or
+  hub_rows, and gains the clock constraints, a clock group per satellite and
+  num_clock_groups. Its bias_columns field is removed: fit_bias_columns(layout)
+  and dop_bias_columns(layout) give its BiasColumns.
+- BiasColumns gains a constraints field: ClockConstraint rows, each a known
+  difference between two clock columns, appended after the satellites in
+  predict_pseudoranges!, calc_design_matrix! and estimate_position.
+  estimate_position throws an ArgumentError when the pseudoranges lack them.
+- calc_hub_range_offsets is removed, and CANDIDATE_HUB_SYSTEMS is renamed
+  SUPPORTED_TIME_SYSTEMS.
+- ifb_layout! is no longer part of the API; use decide_bias_layout!.
+- select_reference_system takes the decided BiasLayout instead of the
+  observations, and reads the satellite counts the decision already made.
+- PVTSolution.reference_system is the system with the most distinct
+  satellites, also in epochs that use a broadcast offset.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* PositionVelocityTime requires GNSSDecoder 6 and GNSSSignals 5.
+- get_week is removed; use GNSSDecoder's get_broadcast_week, which returns
+  nothing for a decoder without a week.
+- KlobucharParams, BeiDouKlobucharParams, NTCMGParams and BDGIMParams are
+  replaced by GNSSDecoder's KlobucharParameters, BeiDouKlobucharParameters,
+  NeQuickGParameters and BDGIMParameters, and klobuchar_params, ntcm_g_params
+  and bdgim_params by its get_klobuchar_parameters, get_nequick_g_parameters
+  and get_bdgim_parameters.
+- ionospheric_delay takes the TAI epoch in place of the time of week, and
+  predict_atmospheric_delays(!) the epoch in place of the time of week and the
+  day of year; predict_atmospheric_delays takes an IonosphericModel.
+- calc_satellite_position_and_velocity(decoder, t) and
+  calc_satellite_clock_drift(decoder, t) take GNSSDecoder's BroadcastEphemeris,
+  get_broadcast_ephemeris(decoder), in place of the decoder.
+- BroadcastTimeOffset, calc_steering_offset and time_offset_available are
+  removed, and with them PreparedObservation's time_offsets: the epoch's
+  offsets are a BroadcastInterSystemTimeOffsets, read with
+  broadcast_inter_system_time_offset(offsets, own, target), which returns
+  nothing where none is broadcast. broadcast_inter_system_bias takes
+  (offsets, system, target).
+- prepare_observations(!) returns (prepared, ionospheric_parameters,
+  inter_system_time_offsets), and prepare_observation_rows! the NamedTuple
+  (; ionospheric_model, inter_system_time_offsets). decide_bias_layout(!) and
+  calc_hub_range_offsets take the BroadcastInterSystemTimeOffsets as a further
+  argument.
+- time_scale_offset_to_gpst and calc_time_scale_offsets are removed; GNSSSignals'
+  get_time_system_offset(from, to) relates two systems' counts.
+- system_start_epoch is removed; use get_week_start_epoch(system, 0).
+  PreparedObservation loses count_offset_to_gpst, system_start_time and
+  system_start_epoch.
+- fold_week_crossover is removed; use GNSSSignals.fold_week_crossover.
+- day_of_year is removed; the tropospheric day of year of a TAI epoch is
+  dayofyear(DateTime(epoch)).
+- TAITime is GNSSSignals', which exports it: PositionVelocityTime no longer
+  does, and TAITimes and the package's AstroTime extension are removed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* the accessors are removed.
+- get_sat_info is removed; use get(pvt.observations, (signal, prn), nothing).
+- get_sat_position and get_sat_velocity are removed; read .position and
+  .velocity.
+- calc_satellite_position is removed; use
+  calc_satellite_position_and_velocity(…).position.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* get_sat_enu is replaced by calc_elevation_and_azimuth, which
+returns (elevation, azimuth) in radians, the azimuth clockwise from North and
+wrapped to [0, 2π), instead of a Spherical.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* functions and the bias layout's fields are renamed.
+- get_LLA is renamed get_lla.
+- user_position(!) is renamed estimate_position(!), and
+  calc_user_velocity_and_clock_drift(!) estimate_velocity(!).
+- calc_corrected_time is renamed calc_transmit_time, and calc_uncorrected_time
+  calc_uncorrected_transmit_time.
+- calc_ρ_hat! is renamed predict_pseudoranges!, calc_H(!)
+  calc_design_matrix(!), calc_DOP(!) calc_dop(!), and calc_Avv!
+  calc_pseudorange_curvature!.
+- select_primary_system is renamed select_reference_system, and
+  inter_system_bias broadcast_inter_system_bias.
+- num_lsq_params is renamed num_parameters, and band_ifb_layout(!)
+  ifb_layout(!).
+- collect_measurements(!) is renamed prepare_observations(!), and
+  collect_measurement_rows! prepare_observation_rows!.
+- BiasColumns.ifb_indices and the bias layout's ifb_indices are renamed
+  ifb_columns, as is the first value ifb_layout returns, BiasColumns.num_ifb num_ifbs, and clock_bias_indices
+  clock_columns.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+* types, their fields and a keyword are renamed.
+- SatelliteState is renamed SignalObservation, and its field and keyword
+  system signal.
+- SatelliteMeasurement is renamed PreparedObservation, its time
+  transmit_time and its clock_drift satellite_clock_drift.
+- SatInfo is renamed ObservationResiduals, and its time transmit_time;
+  PVTSolution.sats is renamed observations.
+- InterFrequencyBias.reference is renamed reference_band.
+- IonosphericModel's field correction is renamed parameters.
+- tropospheric_delay's keyword humidity is renamed relative_humidity.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-authored-by: Codex <noreply@openai.com>
+
 # [7.1.0](https://github.com/JuliaGNSS/PositionVelocityTime.jl/compare/v7.0.0...v7.1.0) (2026-10-22)
 
 
