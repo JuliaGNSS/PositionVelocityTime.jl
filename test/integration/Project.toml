@@ -14,7 +14,7 @@ Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 PositionVelocityTime = {path = "../.."}
 
 [compat]
-Acquisition = "3"
+Acquisition = "4"
 CodecZlib = "0.7"
 Downloads = "1"
 GNSSDecoder = "6"
