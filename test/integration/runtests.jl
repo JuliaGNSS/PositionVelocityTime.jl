@@ -62,7 +62,7 @@ using Unitful: Hz, ustrip
 using GNSSSignals: GPSL1CA
 using GNSSDecoder: GNSSDecoder, GPSL1CADecoderState, is_sat_healthy, decode!
 using Acquisition: acquire, is_detected
-using Tracking: TrackState, add_satellite!, track!, get_soft_bits, get_sat_state
+using Tracking: TrackState, add_satellite!, track!, get_soft_bits, get_tracked_sat
 using Tracking: get_code_phase, get_carrier_doppler
 using Geodesy: LLA, ECEF, ECEFfromLLA, wgs84, euclidean_distance
 
@@ -98,10 +98,9 @@ const L125_REF_LLA = LLA(49.4872661, 11.1253752, 421.07)
 const L125_REF_TOL_M = 100.0
 const L125_GPS_WEEK = 1811                  # GPS week of 2014-09-23
 
-# Satellites that decode a complete, healthy ephemeris within L125_SECONDS of
-# this capture; the other acquired PRNs are too weak to yield a clean subframe
-# 1-2-3 set. Pinning the solve to them keeps the geometry — and the fix —
-# reproducible, which is what lets us assert the position to 100 m.
+# Satellites the solve is pinned to, out of those that decode a complete, healthy
+# ephemeris within L125_SECONDS of this capture. Pinning keeps the geometry — and
+# the fix — reproducible, which is what lets us assert the position to 100 m.
 const L125_PRNS = [13, 17, 20, 23]
 
 # Ensure the bounded compressed prefix of the archive is present in the
@@ -181,9 +180,12 @@ end
     path = l125_fetch()
     fs = ustrip(Hz, L125_FS)
 
-    # Acquire GPS L1 C/A on the first 40 ms (10 ms coherent-x-noncoherent is
-    # plenty for the strong open-sky roof signals), inflated + demuxed from
-    # just that leading window.
+    # Acquire GPS L1 C/A on the first 40 ms, inflated + demuxed from just that
+    # leading window. 4 ms coherent integrations give 250 Hz Doppler bins, so the
+    # handover is nominally within ~125 Hz. With 1 ms (1 kHz bins) PRN 23 is
+    # handed over ~258 Hz off, just outside the 1 ms FLL's ±250 Hz pull-in range,
+    # and since TrackingLoops 4 it settles in a false lock 500 Hz away that never
+    # bit-syncs.
     stream = l125_open(path)
     acq_block = l125_read_window(stream, round(Int, fs * 0.040))
     close(stream)
@@ -194,9 +196,9 @@ end
             acq_block,
             L125_FS,
             1:32;
-            interm_freq = L125_IF,
-            num_coherently_integrated_code_periods = 1,
-            num_noncoherent_accumulations = 10,
+            intermediate_frequency = L125_IF,
+            num_coherently_integrated_code_periods = 4,
+            num_noncoherent_integrations = 8,
         ),
     )
     prns = sort!([a.prn for a in acq])
@@ -210,7 +212,7 @@ end
     # `L125_SECONDS`.
     ts = TrackState(; signals = (gps = (GPSL1CA(),),))
     for a in acq
-        ts = add_satellite!(ts, a; group = :gps)
+        ts = add_satellite!(ts, a; group_key = :gps)
     end
     decoders = Dict(p => GPSL1CADecoderState(p) for p in prns)
 
@@ -238,7 +240,7 @@ end
     @info "Satellites with a decoded healthy ephemeris" healthy
     @test issubset(L125_PRNS, healthy)
     states = map(L125_PRNS) do p
-        tracked = get_sat_state(ts, :gps, p)
+        tracked = get_tracked_sat(ts, :gps, p)
         SignalObservation(;
             decoder = decoders[p],
             signal = GPSL1CA(),
