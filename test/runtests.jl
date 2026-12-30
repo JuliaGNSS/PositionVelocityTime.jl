@@ -119,6 +119,7 @@ central_difference(f, t, h) = (f(t + h) - f(t - h)) / 2h
 include("aqua.jl")
 include("api.jl")
 include("fixtures.jl")
+include("synthetic.jl")
 # One file per source file, in the source's order.
 include("collection.jl")
 include("solution.jl")
@@ -141,5 +142,8 @@ include("signals/gps_l2c.jl")
 include("signals/galileo_e5a.jl")
 include("signals/galileo_e5b_e6b.jl")
 include("signals/beidou.jl")
+# Decoded time to reported time where the week number lags the time of week, and where
+# the week of one system starts before that of another.
+include("week_crossover.jl")
 include("allocation_free.jl")
 include("prepared_observations.jl")
